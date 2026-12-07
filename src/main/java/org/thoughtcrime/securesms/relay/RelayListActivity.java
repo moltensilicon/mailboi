@@ -119,15 +119,7 @@ public class RelayListActivity extends BaseActionBarActivity
       }
     }
 
-    fabAdd.setOnClickListener(
-        v -> {
-          Intent intent =
-              new IntentIntegrator(this)
-                  .setCaptureActivity(QrActivity.class)
-                  .addExtra(QrActivity.EXTRA_SCAN_RELAY, true)
-                  .createScanIntent();
-          qrScannerLauncher.launch(intent);
-        });
+    fabAdd.setOnClickListener(v -> startActivity(new Intent(this, EditRelayActivity.class)));
 
     LinearLayoutManager layoutManager = new LinearLayoutManager(this);
     // Add the default divider (uses the theme’s `android.R.attr.listDivider`)

@@ -124,7 +124,7 @@ public class EditRelayActivity extends BaseActionBarActivity
     ActionBar actionBar = getSupportActionBar();
     if (actionBar != null) {
       actionBar.setTitle(
-          config != null ? R.string.edit_transport : R.string.manual_account_setup_option);
+          config != null ? R.string.edit_transport : R.string.mailboi_email_login_title);
       actionBar.setDisplayHomeAsUpEnabled(true);
       actionBar.setHomeAsUpIndicator(R.drawable.ic_close_white_24dp);
     }
