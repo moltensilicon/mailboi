@@ -172,8 +172,8 @@ public class ConversationFragment extends MessageSelectorFragment {
         new PinnedMessagesBanner.PinnedMessagesBannerListener() {
           @Override
           public void onAppButtonClicked(int msgId) {
-            DcContext dcContext = DcHelper.getContext(getContext());
-            WebxdcActivity.openWebxdcActivity(getContext(), dcContext.getMsg(msgId));
+            hideAddReactionView();
+            scrollMaybeSmoothToMsgId(msgId);
           }
 
           @Override
@@ -479,8 +479,7 @@ public class ConversationFragment extends MessageSelectorFragment {
           .setVisible(chat.isEncrypted() && chat.canSend() && canEditMsg(messageRecord));
       boolean showReplyPrivately = chat.isMultiUser() && !messageRecord.isOutgoing() && canReply;
       menu.findItem(R.id.menu_context_reply_privately).setVisible(showReplyPrivately);
-      menu.findItem(R.id.menu_add_to_home_screen)
-          .setVisible(messageRecord.getType() == DcMsg.DC_MSG_WEBXDC);
+      menu.findItem(R.id.menu_add_to_home_screen).setVisible(false);
 
       boolean saved = messageRecord.getSavedMsgId() != 0;
       MenuItem toggleSave = menu.findItem(R.id.menu_toggle_save);
@@ -1019,19 +1018,14 @@ public class ConversationFragment extends MessageSelectorFragment {
       } else if (AppUpdate.isUpdateDeviceMsg(
           getContext(), getListAdapter().getChat(), messageRecord)) {
         AppUpdate.updateDeviceMsgTapped(getActivity());
-      } else if (messageRecord.getInfoType() == DcMsg.DC_INFO_WEBXDC_INFO_MESSAGE) {
-        if (messageRecord.getParent() != null) {
-          // if the parent webxdc message still exists
-          WebxdcActivity.openWebxdcActivity(
-              getContext(), messageRecord.getParent(), messageRecord.getWebxdcHref());
-        }
+      } else if (messageRecord.getInfoType() == DcMsg.DC_INFO_WEBXDC_INFO_MESSAGE
+          || messageRecord.getInfoType() == DcMsg.DC_INFO_LOCATIONSTREAMING_ENABLED) {
+        return;
       } else if (messageRecord.getInfoType() == DcMsg.DC_INFO_MESSAGE_PINNED
           || messageRecord.getInfoType() == DcMsg.DC_INFO_MESSAGE_UNPINNED) {
         if (messageRecord.getParent() != null) {
           scrollMaybeSmoothToMsgId(messageRecord.getParent().getId());
         }
-      } else if (messageRecord.getInfoType() == DcMsg.DC_INFO_LOCATIONSTREAMING_ENABLED) {
-        WebxdcActivity.openMaps(getContext(), (int) chatId);
       } else if (messageRecord.getInfoType() == DcMsg.DC_INFO_CHAT_DESCRIPTION_CHANGED) {
         Intent intent = new Intent(getContext(), ProfileActivity.class);
         intent.putExtra(ProfileActivity.CHAT_ID_EXTRA, (int) chatId);
@@ -1220,11 +1214,6 @@ public class ConversationFragment extends MessageSelectorFragment {
         return true;
       } else if (itemId == R.id.menu_context_forward) {
         handleForwardMessage(getListAdapter().getSelectedItems());
-        actionMode.finish();
-        return true;
-      } else if (itemId == R.id.menu_add_to_home_screen) {
-        WebxdcActivity.addToHomeScreen(
-            getActivity(), getSelectedMessageRecord(getListAdapter().getSelectedItems()).getId());
         actionMode.finish();
         return true;
       } else if (itemId == R.id.menu_context_save_attachment) {

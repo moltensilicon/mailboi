@@ -7,8 +7,6 @@ import android.view.ContextMenu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ScrollView;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
@@ -20,17 +18,12 @@ import chat.delta.rpc.RpcException;
 import chat.delta.rpc.types.EnteredLoginParam;
 import com.b44t.messenger.DcContext;
 import com.b44t.messenger.DcEvent;
-import com.google.zxing.integration.android.IntentIntegrator;
-import com.google.zxing.integration.android.IntentResult;
 import java.util.List;
 import org.thoughtcrime.securesms.BaseActionBarActivity;
 import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.components.registration.PulsingFloatingActionButton;
 import org.thoughtcrime.securesms.connect.DcEventCenter;
 import org.thoughtcrime.securesms.connect.DcHelper;
-import org.thoughtcrime.securesms.qr.QrActivity;
-import org.thoughtcrime.securesms.qr.QrCodeHandler;
-import org.thoughtcrime.securesms.util.ScreenLockUtil;
 import org.thoughtcrime.securesms.util.Util;
 import org.thoughtcrime.securesms.util.ViewUtil;
 
@@ -38,20 +31,10 @@ public class RelayListActivity extends BaseActionBarActivity
     implements RelayListAdapter.OnRelayClickListener, DcEventCenter.DcEventDelegate {
 
   private static final String TAG = "RelayListActivity";
-  public static final String EXTRA_QR_DATA = "qr_data";
 
   private RelayListAdapter adapter;
   private Rpc rpc;
   private int accId;
-
-  /**
-   * QR provided via Intent extras needs to be saved to pass it to QrCodeHandler when authorization
-   * finishes
-   */
-  private String qrData = null;
-
-  private ActivityResultLauncher<Intent> screenLockLauncher;
-  private ActivityResultLauncher<Intent> qrScannerLauncher;
 
   /** Relay selected for context menu via onRelayLongClick() */
   private EnteredLoginParam contextMenuRelay = null;
@@ -60,32 +43,6 @@ public class RelayListActivity extends BaseActionBarActivity
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_relay_list);
-
-    qrScannerLauncher =
-        registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-              if (result.getResultCode() == RESULT_OK) {
-                IntentResult scanResult =
-                    IntentIntegrator.parseActivityResult(result.getResultCode(), result.getData());
-                new QrCodeHandler(this).handleOnlyAddRelayQr(scanResult.getContents(), null);
-              }
-            });
-    screenLockLauncher =
-        registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-              if (result.getResultCode() != RESULT_OK) {
-                // if user canceled unlocking, then finish
-                finish();
-                return;
-              }
-              // user authorized, then proceed to handle the QR data
-              if (qrData != null) {
-                new QrCodeHandler(this).handleOnlyAddRelayQr(qrData, null);
-                qrData = null;
-              }
-            });
 
     rpc = DcHelper.getRpc(this);
     accId = DcHelper.getContext(this).getAccountId();
@@ -105,29 +62,7 @@ public class RelayListActivity extends BaseActionBarActivity
     // Apply insets to prevent fab from being covered by system bars
     ViewUtil.applyWindowInsetsAsMargin(fabAdd);
 
-    qrData = getIntent().getStringExtra(EXTRA_QR_DATA);
-    if (qrData != null) {
-      // when the activity is opened with a QR data, we need to ask for authorization first
-      boolean result =
-          ScreenLockUtil.applyScreenLock(
-              this,
-              getString(R.string.add_transport),
-              getString(R.string.enter_system_secret_to_continue),
-              screenLockLauncher);
-      if (!result) {
-        new QrCodeHandler(this).handleOnlyAddRelayQr(qrData, null);
-      }
-    }
-
-    fabAdd.setOnClickListener(
-        v -> {
-          Intent intent =
-              new IntentIntegrator(this)
-                  .setCaptureActivity(QrActivity.class)
-                  .addExtra(QrActivity.EXTRA_SCAN_RELAY, true)
-                  .createScanIntent();
-          qrScannerLauncher.launch(intent);
-        });
+    fabAdd.setOnClickListener(v -> startActivity(new Intent(this, EditRelayActivity.class)));
 
     LinearLayoutManager layoutManager = new LinearLayoutManager(this);
     // Add the default divider (uses the theme’s `android.R.attr.listDivider`)

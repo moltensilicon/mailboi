@@ -16,8 +16,6 @@
  */
 package org.thoughtcrime.securesms;
 
-import static org.thoughtcrime.securesms.connect.DcHelper.CONFIG_PROXY_ENABLED;
-import static org.thoughtcrime.securesms.connect.DcHelper.CONFIG_PROXY_URL;
 import static org.thoughtcrime.securesms.util.ShareUtil.acquireRelayMessageContent;
 import static org.thoughtcrime.securesms.util.ShareUtil.getDirectSharingChatId;
 import static org.thoughtcrime.securesms.util.ShareUtil.getForwardedMessageAccountId;
@@ -51,15 +49,11 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.appcompat.widget.TooltipCompat;
-import chat.delta.rpc.types.SecurejoinSource;
-import chat.delta.rpc.types.SecurejoinUiPath;
 import com.amulyakhare.textdrawable.TextDrawable;
 import com.b44t.messenger.DcAccounts;
 import com.b44t.messenger.DcContact;
 import com.b44t.messenger.DcContext;
 import com.b44t.messenger.DcMsg;
-import com.google.zxing.integration.android.IntentIntegrator;
-import com.google.zxing.integration.android.IntentResult;
 import java.util.ArrayList;
 import java.util.Date;
 import org.thoughtcrime.securesms.components.AvatarView;
@@ -67,13 +61,9 @@ import org.thoughtcrime.securesms.components.SearchToolbar;
 import org.thoughtcrime.securesms.connect.AccountManager;
 import org.thoughtcrime.securesms.connect.DcHelper;
 import org.thoughtcrime.securesms.connect.DirectShareUtil;
-import org.thoughtcrime.securesms.geolocation.LocationStreamingService;
 import org.thoughtcrime.securesms.mms.GlideApp;
 import org.thoughtcrime.securesms.permissions.Permissions;
 import org.thoughtcrime.securesms.providers.PersistentBlobProvider;
-import org.thoughtcrime.securesms.proxy.ProxySettingsActivity;
-import org.thoughtcrime.securesms.qr.QrActivity;
-import org.thoughtcrime.securesms.qr.QrCodeHandler;
 import org.thoughtcrime.securesms.recipients.Recipient;
 import org.thoughtcrime.securesms.search.SearchFragment;
 import org.thoughtcrime.securesms.util.DynamicNoActionBarTheme;
@@ -91,12 +81,10 @@ import org.thoughtcrime.securesms.video.VideoRecodeManager;
 public class ConversationListActivity extends PassphraseRequiredActionBarActivity
     implements ConversationListFragment.ConversationSelectedListener {
   private static final String TAG = "ConversationListActv";
-  private static final String OPENPGP4FPR = "openpgp4fpr";
   private static final String NDK_ARCH_WARNED = "ndk_arch_warned";
   public static final String CLEAR_NOTIFICATIONS = "clear_notifications";
   public static final String ACCOUNT_ID_EXTRA = "account_id";
   public static final String FROM_WELCOME = "from_welcome";
-  public static final String FROM_WELCOME_RAW_QR = "from_welcome_raw_qr";
 
   private ConversationListFragment conversationListFragment;
   public TextView title;
@@ -107,15 +95,6 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
   private ImageView searchAction;
   private ViewGroup fragmentContainer;
   private ViewGroup selfAvatarContainer;
-
-  /**
-   * used to store temporarily scanned QR to pass it back to QrCodeHandler when ScreenLockUtil is
-   * used
-   */
-  private String qrData = null;
-
-  private ActivityResultLauncher<Intent> relayLockLauncher;
-  private ActivityResultLauncher<Intent> qrScannerLauncher;
 
   /**
    * used to store temporarily profile ID to delete after authorization is granted via
@@ -133,19 +112,6 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
 
   @Override
   protected void onCreate(Bundle icicle, boolean ready) {
-    relayLockLauncher =
-        registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-              if (result.getResultCode() == RESULT_OK) {
-                // QrCodeHandler requested user authorization before adding a relay
-                // and it was granted, so proceed to add the relay
-                if (qrData != null) {
-                  new QrCodeHandler(this).addRelay(qrData);
-                  qrData = null;
-                }
-              }
-            });
     deleteProfileLockLauncher =
         registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -155,19 +121,6 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
                   deleteProfile(deleteProfileId);
                   deleteProfileId = 0;
                 }
-              }
-            });
-    qrScannerLauncher =
-        registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-              if (result.getResultCode() == RESULT_OK) {
-                IntentResult scanResult =
-                    IntentIntegrator.parseActivityResult(result.getResultCode(), result.getData());
-                qrData = scanResult.getContents();
-                new QrCodeHandler(this)
-                    .handleQrData(
-                        qrData, SecurejoinSource.Scan, SecurejoinUiPath.QrIcon, relayLockLauncher);
               }
             });
 
@@ -249,13 +202,6 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
     if (BuildConfig.DEBUG) checkNdkArchitecture();
 
     DcHelper.maybeShowMigrationError(this);
-
-    String rawQrString = getIntent().getStringExtra(FROM_WELCOME_RAW_QR);
-    // Launch chat directly, if coming from onboarding with a join chat/group QR
-    if (rawQrString != null) {
-      QrCodeHandler qrCodeHandler = new QrCodeHandler(this);
-      qrCodeHandler.secureJoinByQr(rawQrString, SecurejoinSource.Scan, SecurejoinUiPath.Unknown);
-    }
   }
 
   /**
@@ -358,7 +304,6 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
       refreshTitle();
     }
 
-    handleOpenpgp4fpr();
     if (isDirectSharing(this)) {
       openConversation(getDirectSharingChatId(this), -1);
     }
@@ -443,9 +388,6 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
     refreshTitle();
     invalidateOptionsMenu();
     DirectShareUtil.triggerRefreshDirectShare(this);
-    if (DcHelper.getContext(this).isSendingLocationsToChat(0)) {
-      LocationStreamingService.ensureRunning(this);
-    }
     VideoRecodeManager.getInstance(this).cancelIfPending();
   }
 
@@ -460,16 +402,6 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
           .setVisible(ShareUtil.isFromWebxdc(this) && ShareUtil.getSharedUris(this).size() == 1);
     } else {
       inflater.inflate(R.menu.text_secure_normal, menu);
-      menu.findItem(R.id.menu_global_map).setVisible(Prefs.isLocationStreamingEnabled(this));
-      MenuItem proxyItem = menu.findItem(R.id.menu_proxy_settings);
-      if (TextUtils.isEmpty(DcHelper.get(this, CONFIG_PROXY_URL))) {
-        proxyItem.setVisible(false);
-      } else {
-        boolean proxyEnabled = DcHelper.getInt(this, CONFIG_PROXY_ENABLED) == 1;
-        proxyItem.setIcon(
-            proxyEnabled ? R.drawable.ic_proxy_enabled_24 : R.drawable.ic_proxy_disabled_24);
-        proxyItem.setVisible(true);
-      }
     }
 
     super.onPrepareOptionsMenu(menu);
@@ -523,22 +455,8 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
     if (itemId == R.id.menu_new_chat) {
       createChat();
       return true;
-    } else if (itemId == R.id.menu_invite_friends) {
-      shareInvite();
-      return true;
     } else if (itemId == R.id.menu_settings) {
       startActivity(new Intent(this, ApplicationPreferencesActivity.class));
-      return true;
-    } else if (itemId == R.id.menu_qr) {
-      Intent intent =
-          new IntentIntegrator(this).setCaptureActivity(QrActivity.class).createScanIntent();
-      qrScannerLauncher.launch(intent);
-      return true;
-    } else if (itemId == R.id.menu_global_map) {
-      WebxdcActivity.openMaps(this, 0);
-      return true;
-    } else if (itemId == R.id.menu_proxy_settings) {
-      startActivity(new Intent(this, ProxySettingsActivity.class));
       return true;
     } else if (itemId == android.R.id.home) {
       getOnBackPressedDispatcher().onBackPressed();
@@ -590,26 +508,7 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
     getOnBackPressedDispatcher().onBackPressed();
   }
 
-  private void handleOpenpgp4fpr() {
-    if (getIntent() != null && Intent.ACTION_VIEW.equals(getIntent().getAction())) {
-      Uri uri = getIntent().getData();
-      if (uri == null) {
-        return;
-      }
-
-      if (uri.getScheme().equalsIgnoreCase(OPENPGP4FPR) || Util.isInviteURL(uri)) {
-        QrCodeHandler qrCodeHandler = new QrCodeHandler(this);
-        qrCodeHandler.handleOnlySecureJoinQr(uri.toString(), SecurejoinSource.ExternalLink, null);
-      }
-    }
-  }
-
-  public void handleQrFromSearch(String rawQrString) {
-    qrData = rawQrString;
-    new QrCodeHandler(this)
-        .handleQrData(
-            rawQrString, SecurejoinSource.Scan, SecurejoinUiPath.QrIcon, relayLockLauncher);
-  }
+  public void handleQrFromSearch(String rawQrString) {}
 
   private void handleResetRelaying() {
     resetRelayingMessageContent(this);
@@ -668,14 +567,6 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
       acquireRelayMessageContent(this, intent);
     }
     startActivity(intent);
-  }
-
-  private void shareInvite() {
-    Intent intent = new Intent(Intent.ACTION_SEND);
-    intent.setType("text/plain");
-    String inviteURL = DcHelper.getContext(this).getSecurejoinQr(0);
-    intent.putExtra(Intent.EXTRA_TEXT, getString(R.string.invite_friends_text, inviteURL));
-    startActivity(Intent.createChooser(intent, getString(R.string.chat_share_with_title)));
   }
 
   private void addDeviceMessages(boolean fromWelcome) {

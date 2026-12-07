@@ -21,12 +21,9 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.loader.app.LoaderManager;
 import org.thoughtcrime.securesms.R;
-import org.thoughtcrime.securesms.connect.DcHelper;
 import org.thoughtcrime.securesms.permissions.Permissions;
-import org.thoughtcrime.securesms.util.Prefs;
 import org.thoughtcrime.securesms.util.ViewUtil;
 
 public class AttachmentTypeSelector extends PopupWindow {
@@ -35,9 +32,7 @@ public class AttachmentTypeSelector extends PopupWindow {
   public static final int ADD_DOCUMENT = 2;
   public static final int ADD_CONTACT_INFO = 3;
   public static final int TAKE_PHOTO = 4;
-  public static final int ADD_LOCATION = 5;
   public static final int RECORD_VIDEO = 6;
-  public static final int ADD_WEBXDC = 7;
 
   private static final int ANIMATION_DURATION = 300;
 
@@ -48,12 +43,9 @@ public class AttachmentTypeSelector extends PopupWindow {
   private final @NonNull ImageView contactButton;
   private final @NonNull ImageView cameraButton;
   private final @NonNull ImageView videoButton;
-  private final @NonNull ImageView locationButton;
-  private final @NonNull ImageView webxdcButton;
 
   private @Nullable View currentAnchor;
   private @Nullable AttachmentClickedListener listener;
-  private final int chatId;
 
   public AttachmentTypeSelector(
       @NonNull Context context,
@@ -69,34 +61,19 @@ public class AttachmentTypeSelector extends PopupWindow {
 
     this.listener = listener;
     this.loaderManager = loaderManager;
-    this.chatId = chatId;
     this.recentRail = ViewUtil.findById(layout, R.id.recent_photos);
     this.imageButton = ViewUtil.findById(layout, R.id.gallery_button);
     this.documentButton = ViewUtil.findById(layout, R.id.document_button);
     this.contactButton = ViewUtil.findById(layout, R.id.contact_button);
     this.cameraButton = ViewUtil.findById(layout, R.id.camera_button);
     this.videoButton = ViewUtil.findById(layout, R.id.record_video_button);
-    this.locationButton = ViewUtil.findById(layout, R.id.location_button);
-    this.webxdcButton = ViewUtil.findById(layout, R.id.webxdc_button);
 
     this.imageButton.setOnClickListener(new PropagatingClickListener(ADD_GALLERY));
     this.documentButton.setOnClickListener(new PropagatingClickListener(ADD_DOCUMENT));
     this.contactButton.setOnClickListener(new PropagatingClickListener(ADD_CONTACT_INFO));
     this.cameraButton.setOnClickListener(new PropagatingClickListener(TAKE_PHOTO));
     this.videoButton.setOnClickListener(new PropagatingClickListener(RECORD_VIDEO));
-    this.locationButton.setOnClickListener(new PropagatingClickListener(ADD_LOCATION));
-    this.webxdcButton.setOnClickListener(new PropagatingClickListener(ADD_WEBXDC));
     this.recentRail.setListener(new RecentPhotoSelectedListener());
-
-    if (!Prefs.isLocationStreamingEnabled(context)) {
-      ViewUtil.findById(layout, R.id.location_linear_layout).setVisibility(View.GONE);
-    }
-
-    if (DcHelper.getContext(context).getChat(chatId).isOutBroadcast()) {
-      ViewUtil.findById(layout, R.id.webxdc_linear_layout).setVisibility(View.GONE);
-    }
-
-    setLocationButtonImage(context);
 
     setContentView(layout);
     setWidth(LinearLayout.LayoutParams.MATCH_PARENT);
@@ -119,7 +96,6 @@ public class AttachmentTypeSelector extends PopupWindow {
     }
 
     this.currentAnchor = anchor;
-    setLocationButtonImage(activity);
 
     showAtLocation(anchor, Gravity.BOTTOM, 0, 0);
 
@@ -139,9 +115,7 @@ public class AttachmentTypeSelector extends PopupWindow {
     animateButtonIn(videoButton, ANIMATION_DURATION / 2);
     animateButtonIn(imageButton, ANIMATION_DURATION / 3);
     animateButtonIn(contactButton, ANIMATION_DURATION / 3);
-    animateButtonIn(locationButton, ANIMATION_DURATION / 4);
     animateButtonIn(documentButton, ANIMATION_DURATION / 4);
-    animateButtonIn(webxdcButton, 0);
   }
 
   @Override
@@ -151,17 +125,6 @@ public class AttachmentTypeSelector extends PopupWindow {
 
   public void setListener(@Nullable AttachmentClickedListener listener) {
     this.listener = listener;
-  }
-
-  private void setLocationButtonImage(Context context) {
-    int resId;
-    if (DcHelper.getContext(context).isSendingLocationsToChat(chatId)) {
-      resId = R.drawable.ic_location_off_white_24;
-    } else {
-      resId = R.drawable.ic_location_on_white_24dp;
-    }
-
-    this.locationButton.setImageDrawable(ContextCompat.getDrawable(context, resId));
   }
 
   private void animateButtonIn(View button, int delay) {

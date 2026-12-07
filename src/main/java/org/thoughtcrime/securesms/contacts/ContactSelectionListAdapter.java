@@ -33,7 +33,6 @@ import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.connect.DcContactsLoader;
 import org.thoughtcrime.securesms.connect.DcHelper;
 import org.thoughtcrime.securesms.mms.GlideRequests;
-import org.thoughtcrime.securesms.search.QrInviteData;
 import org.thoughtcrime.securesms.util.LRUCache;
 
 /**
@@ -52,7 +51,6 @@ public class ContactSelectionListAdapter
   private final @NonNull Context context;
   private final @NonNull DcContext dcContext;
   private @NonNull int[] dcContactList = new int[0];
-  private @Nullable QrInviteData qrInviteData = null;
   private final boolean multiSelect;
   private final boolean longPressSelect;
   private final LayoutInflater li;
@@ -187,13 +185,6 @@ public class ContactSelectionListAdapter
     item.unbind(glideRequests);
     int id = dcContactList[i];
 
-    if (id == DcContact.DC_CONTACT_ID_INVITE_LINK && qrInviteData != null) {
-      item.setSelected(false);
-      item.setEnabled(!isActionModeEnabled());
-      item.setQrInviteData(qrInviteData, DcContact.DC_CONTACT_ID_INVITE_LINK, glideRequests);
-      return;
-    }
-
     String title = null;
     if (id == DcContact.DC_CONTACT_ID_NEW_CLASSIC_CONTACT) {
       title = context.getString(R.string.menu_new_classic_contact);
@@ -201,10 +192,6 @@ public class ContactSelectionListAdapter
       title = context.getString(R.string.menu_new_group);
     } else if (id == DcContact.DC_CONTACT_ID_NEW_UNENCRYPTED_GROUP) {
       title = context.getString(R.string.new_email);
-    } else if (id == DcContact.DC_CONTACT_ID_NEW_BROADCAST) {
-      title = context.getString(R.string.new_channel);
-    } else if (id == DcContact.DC_CONTACT_ID_QR_INVITE) {
-      title = context.getString(R.string.menu_new_contact);
     }
 
     if (title == null) { // normal contact
@@ -235,10 +222,6 @@ public class ContactSelectionListAdapter
     return actionModeSelection;
   }
 
-  public @Nullable QrInviteData getQrInviteData() {
-    return qrInviteData;
-  }
-
   public interface ItemClickListener {
     void onItemClick(ContactSelectionListItem item, boolean handleActionMode);
 
@@ -247,7 +230,6 @@ public class ContactSelectionListAdapter
 
   public void changeData(DcContactsLoader.Ret loaderRet) {
     this.dcContactList = loaderRet == null ? new int[0] : loaderRet.ids;
-    this.qrInviteData = loaderRet == null ? null : loaderRet.qrInviteData;
     recordCache.clear();
     notifyDataSetChanged();
   }

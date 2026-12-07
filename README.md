@@ -1,3 +1,9 @@
+# MailBoi
+
+MailBoi is an Android email app: sign in to an existing mailbox over IMAP/SMTP and read it as chats. It is a fork of [Delta Chat Android](https://github.com/deltachat/deltachat-android), published under the GNU GPLv3 (see [LICENSE](./LICENSE)). Upstream copyright notices stay in place.
+
+The native library is still [deltachat-core-rust](https://github.com/chatmail/core). CI builds the debug APK for `arm64-v8a` only, by compiling that core with `scripts/ndk-make.sh`. This repo has no prebuilt `.so` download. The first CI run compiles Rust and is slow; later runs reuse the core cache. The artifact does not run on 32-bit or x86_64-only devices.
+
 ## Delta Chat Android Client
 
 This is the Android client for [Delta Chat](https://delta.chat/).

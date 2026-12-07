@@ -21,7 +21,6 @@ import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
 import androidx.annotation.WorkerThread;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -31,7 +30,6 @@ import androidx.core.app.TaskStackBuilder;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
-import chat.delta.rpc.RpcException;
 import com.b44t.messenger.DcChat;
 import com.b44t.messenger.DcContact;
 import com.b44t.messenger.DcContext;
@@ -45,14 +43,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import org.json.JSONObject;
 import org.thoughtcrime.securesms.ApplicationContext;
 import org.thoughtcrime.securesms.ConversationActivity;
 import org.thoughtcrime.securesms.ConversationListActivity;
 import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.ShareActivity;
-import org.thoughtcrime.securesms.calls.CallActionReceiver;
-import org.thoughtcrime.securesms.calls.CallActivity;
 import org.thoughtcrime.securesms.connect.DcHelper;
 import org.thoughtcrime.securesms.contacts.avatars.ContactPhoto;
 import org.thoughtcrime.securesms.mms.GlideApp;
@@ -60,8 +55,6 @@ import org.thoughtcrime.securesms.preferences.widgets.NotificationPrivacyPrefere
 import org.thoughtcrime.securesms.recipients.Recipient;
 import org.thoughtcrime.securesms.util.BitmapUtil;
 import org.thoughtcrime.securesms.util.IntentUtils;
-import org.thoughtcrime.securesms.util.JsonUtils;
-import org.thoughtcrime.securesms.util.Pair;
 import org.thoughtcrime.securesms.util.Prefs;
 import org.thoughtcrime.securesms.util.Util;
 
@@ -69,7 +62,6 @@ public class NotificationCenter {
   private static final String TAG = "NotificationCenter";
   @NonNull private final ApplicationContext context;
   private volatile ChatData visibleChat = null;
-  private volatile Pair<Integer, Integer> visibleWebxdc = null;
   private volatile long lastAudibleNotification = 0;
   private static final long MIN_AUDIBLE_PERIOD_MILLIS = TimeUnit.SECONDS.toMillis(2);
 
@@ -186,19 +178,6 @@ public class NotificationCenter {
     intent.setPackage(context.getPackageName());
     return PendingIntent.getBroadcast(
         context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | IntentUtils.FLAG_MUTABLE());
-  }
-
-  @RequiresApi(api = Build.VERSION_CODES.O)
-  private PendingIntent getCallBackIntent(ChatData chatData, boolean video) {
-    Intent intent = new Intent(CallActivity.ACTION_CALL_BACK);
-    intent.setClass(context, CallActionReceiver.class);
-    intent.setData(Uri.parse("custom://" + chatData.accountId + "." + chatData.chatId));
-    intent.putExtra(ConversationActivity.ACCOUNT_ID_EXTRA, chatData.accountId);
-    intent.putExtra(ConversationActivity.CHAT_ID_EXTRA, chatData.chatId);
-    intent.putExtra(CallActivity.EXTRA_STARTS_WITH_VIDEO, video);
-    intent.setPackage(context.getPackageName());
-    return PendingIntent.getBroadcast(
-        context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   }
 
   // Groups and Notification channel groups
@@ -476,7 +455,7 @@ public class NotificationCenter {
                       .setKey(personId)
                       .build(),
                   text,
-                  dcMsg.getType() == DcMsg.DC_MSG_CALL);
+                  false);
 
           String tickerLine = text;
           if (privacy.isDisplayContact()) {
@@ -530,63 +509,6 @@ public class NotificationCenter {
               text,
               false,
               dcChat.isMultiUser() && !dcChat.isOutBroadcast());
-        });
-  }
-
-  public void notifyWebxdc(int accountId, int contactId, int msgId, String text) {
-    Util.runOnAnyBackgroundThread(
-        () -> {
-          NotificationPrivacyPreference privacy = Prefs.getNotificationPrivacy(context);
-          if (!privacy.isDisplayContact() || !privacy.isDisplayMessage()) {
-            return; // showing "New Message" is wrong, just do nothing.
-          }
-
-          DcContext dcContext = context.getDcAccounts().getAccount(accountId);
-          DcMsg dcMsg = dcContext.getMsg(msgId);
-          DcChat dcChat = dcContext.getChat(dcMsg.getChatId());
-          DcMsg parentMsg;
-          if (dcMsg.getType() == DcMsg.DC_MSG_WEBXDC) {
-            parentMsg = dcMsg;
-          } else { // info message, get parent xdc
-            parentMsg = dcMsg.getParent() != null ? dcMsg.getParent() : dcMsg;
-          }
-
-          if (Util.equals(visibleWebxdc, new Pair<>(accountId, parentMsg.getId()))) {
-            return; // do not notify if the app is already open
-          }
-
-          JSONObject info = parentMsg.getWebxdcInfo();
-          final String name = JsonUtils.optString(info, "name");
-          String tickerLine = name.isEmpty() ? text : (name + ": " + text);
-
-          NotifData notifData;
-          if (dcChat.isMultiUser()) {
-            byte[] blob = parentMsg.getWebxdcBlob(JsonUtils.optString(info, "icon"));
-            notifData =
-                new NotifData(
-                    new Person.Builder()
-                        .setName(getSafeName(name))
-                        .setIcon(getAvatarIcon(blob))
-                        .setKey(accountId + "-webxdc-" + msgId)
-                        .build(),
-                    text,
-                    false);
-          } else {
-            DcContact sender = dcContext.getContact(contactId);
-            notifData =
-                new NotifData(
-                    new Person.Builder()
-                        .setName(getSafeName(sender.getDisplayName()))
-                        .setIcon(getAvatarIcon(sender))
-                        .setBot(sender.isBot())
-                        .setKey(accountId + "-" + contactId)
-                        .build(),
-                    tickerLine,
-                    false);
-          }
-
-          maybeAddNotification(
-              accountId, dcChat, msgId, notifData, tickerLine, false, dcChat.isMultiUser());
         });
   }
 
@@ -749,15 +671,7 @@ public class NotificationCenter {
         }
       }
 
-      boolean isCall = false;
-      if (messagesForInbox != null) {
-        NotifData current = messagesForInbox.get(msgId);
-        if (current != null) {
-          isCall = current.isCall;
-        }
-      }
-
-      // Add buttons that allow some actions without opening Delta Chat.
+      // Add buttons that allow some actions without opening the app.
       // If privacy options are enabled, the buttons are not added.
       if (privacy.isDisplayContact() && privacy.isDisplayMessage()) {
         try {
@@ -795,31 +709,9 @@ public class NotificationCenter {
 
           NotificationCompat.WearableExtender wearableExtender =
               new NotificationCompat.WearableExtender().addAction(wearableReplyAction);
-          if (!isCall) {
-            builder.addAction(markAsReadAction);
-            wearableExtender.addAction(markAsReadAction);
-          }
+          builder.addAction(markAsReadAction);
+          wearableExtender.addAction(markAsReadAction);
           builder.extend(wearableExtender);
-        } catch (Exception e) {
-          Log.w(TAG, e);
-        }
-      }
-
-      if (privacy.isDisplayContact() && isCall) {
-        try {
-          boolean wasVideo = false;
-          try {
-            wasVideo = DcHelper.getRpc(context).callInfo(accountId, msgId).hasVideo;
-          } catch (RpcException e) {
-            Log.w(TAG, "Could not get call video flag", e);
-          }
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            builder.addAction(
-                new NotificationCompat.Action(
-                    R.drawable.baseline_call_24,
-                    context.getString(R.string.call_back),
-                    getCallBackIntent(chatData, wasVideo)));
-          }
         } catch (Exception e) {
           Log.w(TAG, e);
         }
@@ -1116,18 +1008,6 @@ public class NotificationCenter {
 
   public void clearVisibleChat() {
     visibleChat = null;
-  }
-
-  public void updateVisibleWebxdc(int accountId, int msgId) {
-    if (accountId != 0 && msgId != 0) {
-      visibleWebxdc = new Pair<>(accountId, msgId);
-    } else {
-      visibleWebxdc = null;
-    }
-  }
-
-  public void clearVisibleWebxdc() {
-    visibleWebxdc = null;
   }
 
   public void maybePlaySendSound(DcChat dcChat) {
