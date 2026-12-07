@@ -1,17 +1,18 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
-    <color name="delta_primary">#ff415e6b</color>
-    <color name="delta_primary_lite">#4c6e7d</color>
+    <!-- MailBoi ink and apricot. Not Delta Chat's blue-grey, and not a green brand. -->
+    <color name="delta_primary">#ff243447</color>
+    <color name="delta_primary_lite">#ff3e5870</color>
 
     <!-- delta_accent fits in light and in darkmode; delta_accent_darker can be used for less-covered
         areas as non-bold text -->
-    <color name="delta_accent">#42A5F5</color>
-    <color name="delta_accent_darker">#ff2090ea</color>
+    <color name="delta_accent">#ffe07a3d</color>
+    <color name="delta_accent_darker">#ffc4622a</color>
 
-    <color name="primary_alpha_focus">#882090ea</color>
-    <color name="primary_alpha33">#552090ea</color>
+    <color name="primary_alpha_focus">#88e07a3d</color>
+    <color name="primary_alpha33">#55e07a3d</color>
 
-    <color name="unread_count">#ff3792fc</color>
+    <color name="unread_count">#ffe07a3d</color>
     <color name="unread_count_muted">#b6b6bb</color>
     <color name="unread_count_muted_dark">#3b3b3b</color>
 

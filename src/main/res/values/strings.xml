@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- common strings without special context -->
-    <string name="app_name">Delta Chat</string>
+    <string name="app_name">MailBoi</string>
     <!-- Welcome screen. New keys so translated Delta Chat onboarding copy is not shown. -->
     <string name="mailboi_welcome_title">Email, as a conversation</string>
     <string name="mailboi_sign_in">Sign in with email</string>

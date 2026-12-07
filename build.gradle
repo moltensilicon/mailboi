@@ -40,7 +40,7 @@ android {
         versionCode 761
         versionName "2.69.0"
 
-        applicationId "com.b44t.messenger"
+        applicationId "com.moltensilicon.mailboi"
         multiDexEnabled true
 
         minSdkVersion 21
@@ -49,7 +49,7 @@ android {
         vectorDrawables.useSupportLibrary = true
 
         // base name of the generated apk
-        project.ext.set("archivesBaseName", "deltachat");
+        project.ext.set("archivesBaseName", "mailboi");
 
         buildConfigField "boolean", "DEV_BUILD", "false"
 
@@ -140,7 +140,6 @@ android {
         }
         gplay {
             dimension "none"
-            applicationId "chat.delta"
             apply plugin: "com.google.gms.google-services"
             buildConfigField "boolean", "USE_PLAY_SERVICES", "true"
         }

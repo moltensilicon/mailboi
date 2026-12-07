@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Envelope body, kept inside the adaptive-icon safe zone. -->
+    <path
+        android:fillColor="#F4EDE4"
+        android:pathData="M30,46h48c2.2,0 4,1.8 4,4v22c0,2.2 -1.8,4 -4,4H30c-2.2,0 -4,-1.8 -4,-4V50c0,-2.2 1.8,-4 4,-4z" />
+    <path
+        android:fillColor="#E4D5C4"
+        android:pathData="M28,48 L54,66 L80,48 L74,48 L54,60 L34,48z" />
+
+    <!-- Chat bubble overlapping the envelope. Original mark, not a brand logo. -->
+    <path
+        android:fillColor="#E07A3D"
+        android:pathData="M62,30h18c4.4,0 8,3.6 8,8v12c0,4.4 -3.6,8 -8,8h-6l-5,5v-5h-7c-4.4,0 -8,-3.6 -8,-8V38c0,-4.4 3.6,-8 8,-8z" />
+    <path
+        android:fillColor="#F4EDE4"
+        android:pathData="M68,42h10v3h-10z M68,48h7v3h-7z" />
+</vector>

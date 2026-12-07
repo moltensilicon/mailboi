@@ -26,7 +26,7 @@
             android:layout_height="100dp"
             android:layout_weight="10"
             android:gravity="bottom"
-            android:src="@drawable/intro1"
+            android:src="@drawable/ic_launcher_foreground"
             android:paddingLeft="32dp"
             android:paddingRight="32dp"
             tools:ignore="contentDescription" />
