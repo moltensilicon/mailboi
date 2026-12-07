@@ -23,8 +23,6 @@ import static org.thoughtcrime.securesms.util.ShareUtil.isRelayingMessageContent
 
 import android.content.Intent;
 import android.os.Bundle;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import com.b44t.messenger.DcContact;
 import com.b44t.messenger.DcContext;

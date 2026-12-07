@@ -333,7 +333,6 @@ public class ConversationItem extends BaseConversationItem {
           .setFocusable(!shouldInterceptClicks(messageRecord) && batchSelected.isEmpty());
       vcardViewStub.get().setClickable(batchSelected.isEmpty());
     }
-
   }
 
   private void setContentDescription() {
@@ -992,5 +991,4 @@ public class ConversationItem extends BaseConversationItem {
       }
     }
   }
-
 }

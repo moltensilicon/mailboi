@@ -88,8 +88,7 @@ class SearchViewModel extends ViewModel {
     // #2 search for contacts
     if (!query.equals(lastQuery) && overallCnt > 0) {
       Log.i(TAG, "... skipping getContacts() and searchMsgs(), more recent search pending");
-      callback.onResult(
-          new SearchResult(query, new int[0], conversations, new int[0]));
+      callback.onResult(new SearchResult(query, new int[0], conversations, new int[0]));
       return;
     }
 

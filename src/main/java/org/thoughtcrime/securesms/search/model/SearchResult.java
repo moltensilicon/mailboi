@@ -1,7 +1,6 @@
 package org.thoughtcrime.securesms.search.model;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import com.b44t.messenger.DcChatlist;
 
 /**
