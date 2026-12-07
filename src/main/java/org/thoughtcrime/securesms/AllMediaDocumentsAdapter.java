@@ -12,7 +12,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import org.thoughtcrime.securesms.components.DocumentView;
-import org.thoughtcrime.securesms.components.WebxdcView;
 import org.thoughtcrime.securesms.components.audioplay.AudioPlaybackViewModel;
 import org.thoughtcrime.securesms.components.audioplay.AudioView;
 import org.thoughtcrime.securesms.database.loaders.BucketedThreadMediaLoader.BucketedThreadMedia;
@@ -34,14 +33,12 @@ class AllMediaDocumentsAdapter extends StickyHeaderGridAdapter {
   private static class ViewHolder extends StickyHeaderGridAdapter.ItemViewHolder {
     private final DocumentView documentView;
     private final AudioView audioView;
-    private final WebxdcView webxdcView;
     private final TextView date;
 
     public ViewHolder(View v) {
       super(v);
       documentView = v.findViewById(R.id.document_view);
       audioView = v.findViewById(R.id.audio_view);
-      webxdcView = v.findViewById(R.id.webxdc_view);
       date = v.findViewById(R.id.date);
     }
   }
@@ -99,7 +96,6 @@ class AllMediaDocumentsAdapter extends StickyHeaderGridAdapter {
 
     if (slide != null && slide.hasAudio()) {
       viewHolder.documentView.setVisibility(View.GONE);
-      viewHolder.webxdcView.setVisibility(View.GONE);
 
       viewHolder.audioView.setVisibility(View.VISIBLE);
       viewHolder.audioView.setPlaybackViewModel(playbackViewModel);
@@ -113,23 +109,8 @@ class AllMediaDocumentsAdapter extends StickyHeaderGridAdapter {
       viewHolder.audioView.disablePlayer(!selected.isEmpty());
       viewHolder.itemView.setOnClickListener(view -> itemClickListener.onMediaClicked(dcMsg));
       viewHolder.date.setVisibility(View.VISIBLE);
-    } else if (slide != null && slide.isWebxdcDocument()) {
-      viewHolder.audioView.setVisibility(View.GONE);
-      viewHolder.documentView.setVisibility(View.GONE);
-
-      viewHolder.webxdcView.setVisibility(View.VISIBLE);
-      viewHolder.webxdcView.setWebxdc(dcMsg, "");
-      viewHolder.webxdcView.setOnClickListener(view -> itemClickListener.onMediaClicked(dcMsg));
-      viewHolder.webxdcView.setOnLongClickListener(
-          view -> {
-            itemClickListener.onMediaLongClicked(dcMsg);
-            return true;
-          });
-      viewHolder.itemView.setOnClickListener(view -> itemClickListener.onMediaClicked(dcMsg));
-      viewHolder.date.setVisibility(View.GONE);
     } else if (slide != null && slide.hasDocument()) {
       viewHolder.audioView.setVisibility(View.GONE);
-      viewHolder.webxdcView.setVisibility(View.GONE);
 
       viewHolder.documentView.setVisibility(View.VISIBLE);
       viewHolder.documentView.setDocument((DocumentSlide) slide);
@@ -144,7 +125,6 @@ class AllMediaDocumentsAdapter extends StickyHeaderGridAdapter {
     } else {
       viewHolder.documentView.setVisibility(View.GONE);
       viewHolder.audioView.setVisibility(View.GONE);
-      viewHolder.webxdcView.setVisibility(View.GONE);
       viewHolder.date.setVisibility(View.GONE);
     }
 

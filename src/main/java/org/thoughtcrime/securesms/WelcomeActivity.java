@@ -21,8 +21,6 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import com.b44t.messenger.DcContext;
 import com.b44t.messenger.DcEvent;
-import com.google.zxing.integration.android.IntentIntegrator;
-import com.google.zxing.integration.android.IntentResult;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -33,9 +31,6 @@ import org.thoughtcrime.securesms.connect.DcEventCenter;
 import org.thoughtcrime.securesms.connect.DcHelper;
 import org.thoughtcrime.securesms.mms.AttachmentManager;
 import org.thoughtcrime.securesms.permissions.Permissions;
-import org.thoughtcrime.securesms.qr.BackupTransferActivity;
-import org.thoughtcrime.securesms.qr.QrCodeHandler;
-import org.thoughtcrime.securesms.qr.RegistrationQrActivity;
 import org.thoughtcrime.securesms.relay.EditRelayActivity;
 import org.thoughtcrime.securesms.service.GenericForegroundService;
 import org.thoughtcrime.securesms.service.NotificationController;
@@ -47,7 +42,6 @@ import org.thoughtcrime.securesms.util.views.ProgressDialog;
 
 public class WelcomeActivity extends BaseActionBarActivity
     implements DcEventCenter.DcEventDelegate {
-  public static final String BACKUP_QR_EXTRA = "backup_qr_extra";
   public static final int PICK_BACKUP = 20574;
   private static final String TAG = "WelcomeActivity";
   public static final String TMP_BACKUP_FILE = "tmp-backup-file";
@@ -125,16 +119,6 @@ public class WelcomeActivity extends BaseActionBarActivity
   protected void onNewIntent(Intent intent) {
     super.onNewIntent(intent);
     setIntent(intent);
-  }
-
-  @Override
-  public void onStart() {
-    super.onStart();
-    String backupQr = getIntent().getStringExtra(BACKUP_QR_EXTRA);
-    if (backupQr != null) {
-      getIntent().removeExtra(BACKUP_QR_EXTRA);
-      startBackupTransfer(backupQr);
-    }
   }
 
   @Override
@@ -249,20 +233,6 @@ public class WelcomeActivity extends BaseActionBarActivity
     }
   }
 
-  private void startBackupTransfer(String qrCode) {
-    if (progressDialog != null) {
-      progressDialog.dismiss();
-      progressDialog = null;
-    }
-
-    Intent intent = new Intent(this, BackupTransferActivity.class);
-    intent.putExtra(
-        BackupTransferActivity.TRANSFER_MODE,
-        BackupTransferActivity.TransferMode.RECEIVER_SCAN_QR.getInt());
-    intent.putExtra(BackupTransferActivity.QR_CODE, qrCode);
-    startActivity(intent);
-  }
-
   private void progressError(String data2) {
     progressDialog.dismiss();
     maybeShowConfigurationError(this, data2);
@@ -311,11 +281,6 @@ public class WelcomeActivity extends BaseActionBarActivity
     if (eventId == DcContext.DC_EVENT_IMEX_PROGRESS) {
       long progress = event.getData1Int();
       if (progressDialog == null || notificationController == null) {
-        // IMEX runs in BackupTransferActivity
-        if (progress == 1000) {
-          finish(); // transfer done - remove ourself from the activity stack (finishAffinity is
-          // available in API 16, we're targeting API 14)
-        }
         return;
       }
       if (progress == 0 /*error/aborted*/) {
@@ -345,19 +310,7 @@ public class WelcomeActivity extends BaseActionBarActivity
       return;
     }
 
-    if (requestCode == IntentIntegrator.REQUEST_CODE) {
-      String qrRaw = data.getStringExtra(RegistrationQrActivity.QRDATA_EXTRA);
-      if (qrRaw == null) {
-        IntentResult scanResult = IntentIntegrator.parseActivityResult(resultCode, data);
-        qrRaw = scanResult.getContents();
-      }
-      if (!new QrCodeHandler(this).handleBackupQr(qrRaw)) {
-        new AlertDialog.Builder(this)
-            .setMessage(R.string.qraccount_qr_code_cannot_be_used)
-            .setPositiveButton(R.string.ok, null)
-            .show();
-      }
-    } else if (requestCode == PICK_BACKUP) {
+    if (requestCode == PICK_BACKUP) {
       Uri uri = (data != null ? data.getData() : null);
       if (uri == null) {
         Log.e(TAG, " Can't import null URI");

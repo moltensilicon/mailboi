@@ -31,7 +31,6 @@ import java.util.List;
 import org.thoughtcrime.securesms.connect.DcEventCenter;
 import org.thoughtcrime.securesms.connect.DcHelper;
 import org.thoughtcrime.securesms.mms.GlideApp;
-import org.thoughtcrime.securesms.qr.QrShowBottomSheetFragment;
 import org.thoughtcrime.securesms.util.Util;
 import org.thoughtcrime.securesms.util.ViewUtil;
 
@@ -229,8 +228,6 @@ public class ProfileFragment extends Fragment
       }
     } else if (contactId == DcContact.DC_CONTACT_ID_ADD_MEMBER) {
       onAddMember();
-    } else if (contactId == DcContact.DC_CONTACT_ID_QR_INVITE) {
-      onQrInvite();
     } else if (contactId > DcContact.DC_CONTACT_ID_LAST_SPECIAL) {
       Intent intent = new Intent(getContext(), ProfileActivity.class);
       intent.putExtra(ProfileActivity.CONTACT_ID_EXTRA, contactId);
@@ -253,11 +250,6 @@ public class ProfileFragment extends Fragment
     }
     intent.putExtra(ContactSelectionListFragment.PRESELECTED_CONTACTS, preselectedContacts);
     pickContactLauncher.launch(intent);
-  }
-
-  public void onQrInvite() {
-    QrShowBottomSheetFragment.newInstance(chatId)
-        .show(getChildFragmentManager(), "qr_show_bottom_sheet");
   }
 
   @Override

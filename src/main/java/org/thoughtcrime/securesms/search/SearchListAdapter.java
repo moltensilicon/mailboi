@@ -58,14 +58,6 @@ class SearchListAdapter
 
   @Override
   public void onBindViewHolder(@NonNull SearchResultViewHolder holder, int position) {
-    if (isQrInvitePosition(position)) {
-      QrInviteData inviteData = searchResult.getQrInviteData();
-      if (inviteData != null) {
-        holder.bind(inviteData, glideRequests, eventListener);
-      }
-      return;
-    }
-
     DcChatlist.Item conversationResult = getConversationResult(position);
 
     if (conversationResult != null) {
@@ -106,9 +98,7 @@ class SearchListAdapter
 
   @Override
   public long getHeaderId(int position) {
-    if (isQrInvitePosition(position)) {
-      return TYPE_QR_INVITE;
-    } else if (getConversationResult(position) != null) {
+    if (getConversationResult(position) != null) {
       return TYPE_CHATS;
     } else if (getContactResult(position) != null) {
       return TYPE_CONTACTS;
@@ -178,11 +168,7 @@ class SearchListAdapter
   }
 
   private int getQrInviteCount() {
-    return searchResult.getQrInviteData() != null ? 1 : 0;
-  }
-
-  private boolean isQrInvitePosition(int position) {
-    return position == 0 && searchResult.getQrInviteData() != null;
+    return 0;
   }
 
   @Nullable
@@ -283,16 +269,6 @@ class SearchListAdapter
         @Nullable String query) {
       root.bind(messageResult, glideRequests, query);
       root.setOnClickListener(view -> eventListener.onMessageClicked(messageResult));
-    }
-
-    void bind(
-        @NonNull QrInviteData inviteData,
-        @NonNull GlideRequests glideRequests,
-        @NonNull EventListener eventListener) {
-      root.bind(inviteData, glideRequests);
-      root.setOnClickListener(
-          view -> eventListener.onInvitationClicked(inviteData.getRawQrString()));
-      root.setOnLongClickListener(null);
     }
 
     void recycle() {

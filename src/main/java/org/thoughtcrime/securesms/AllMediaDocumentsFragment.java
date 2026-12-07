@@ -177,11 +177,7 @@ public class AllMediaDocumentsFragment extends MessageSelectorFragment
       return;
     }
 
-    if (dcMsg.getType() == DcMsg.DC_MSG_WEBXDC) {
-      WebxdcActivity.openWebxdcActivity(context, dcMsg);
-    } else {
-      DcHelper.openForViewOrShare(getActivity(), dcMsg.getId(), Intent.ACTION_VIEW);
-    }
+    DcHelper.openForViewOrShare(getActivity(), dcMsg.getId(), Intent.ACTION_VIEW);
   }
 
   @Override
@@ -215,10 +211,7 @@ public class AllMediaDocumentsFragment extends MessageSelectorFragment
       }
     }
     menu.findItem(R.id.menu_resend).setVisible(canResend);
-
-    boolean webxdcApp =
-        singleSelection && messageRecords.iterator().next().getType() == DcMsg.DC_MSG_WEBXDC;
-    menu.findItem(R.id.menu_add_to_home_screen).setVisible(webxdcApp);
+    menu.findItem(R.id.menu_add_to_home_screen).setVisible(false);
   }
 
   private AllMediaDocumentsAdapter getListAdapter() {
@@ -260,11 +253,6 @@ public class AllMediaDocumentsFragment extends MessageSelectorFragment
         return true;
       } else if (itemId == R.id.share) {
         handleShare(getSelectedMessageRecord(getListAdapter().getSelectedMedia()));
-        return true;
-      } else if (itemId == R.id.menu_add_to_home_screen) {
-        WebxdcActivity.addToHomeScreen(
-            getActivity(), getSelectedMessageRecord(getListAdapter().getSelectedMedia()).getId());
-        mode.finish();
         return true;
       } else if (itemId == R.id.show_in_chat) {
         handleShowInChat(getSelectedMessageRecord(getListAdapter().getSelectedMedia()));

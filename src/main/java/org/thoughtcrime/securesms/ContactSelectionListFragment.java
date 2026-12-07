@@ -57,7 +57,6 @@ import org.thoughtcrime.securesms.contacts.ContactSelectionListItem;
 import org.thoughtcrime.securesms.contacts.NewContactActivity;
 import org.thoughtcrime.securesms.mms.GlideApp;
 import org.thoughtcrime.securesms.permissions.Permissions;
-import org.thoughtcrime.securesms.search.QrInviteData;
 import org.thoughtcrime.securesms.util.Util;
 import org.thoughtcrime.securesms.util.ViewUtil;
 
@@ -339,12 +338,7 @@ public class ContactSelectionListFragment extends Fragment
         return;
       }
       int contactId = contact.getSpecialId();
-      if (contactId == DcContact.DC_CONTACT_ID_INVITE_LINK) {
-        if (onContactSelectedListener != null) {
-          onContactSelectedListener.onInviteLinkSelected(
-              getContactSelectionListAdapter().getQrInviteData());
-        }
-      } else if (!isMulti() || !selectedContacts.contains(contactId)) {
+      if (!isMulti() || !selectedContacts.contains(contactId)) {
         if (contactId == DcContact.DC_CONTACT_ID_NEW_CLASSIC_CONTACT) {
           Intent intent = new Intent(getContext(), NewContactActivity.class);
           if (dcContext.mayBeValidAddr(cursorFilter)) {
@@ -390,8 +384,6 @@ public class ContactSelectionListFragment extends Fragment
 
   public interface OnContactSelectedListener {
     void onContactSelected(int contactId);
-
-    void onInviteLinkSelected(QrInviteData inviteData);
 
     void onContactDeselected(int contactId);
   }

@@ -90,7 +90,6 @@ import java.util.concurrent.ExecutionException;
 import org.thoughtcrime.securesms.attachments.Attachment;
 import org.thoughtcrime.securesms.attachments.UriAttachment;
 import org.thoughtcrime.securesms.audio.AudioRecorder;
-import org.thoughtcrime.securesms.calls.CallUtil;
 import org.thoughtcrime.securesms.components.AnimatingToggle;
 import org.thoughtcrime.securesms.components.AttachmentTypeSelector;
 import org.thoughtcrime.securesms.components.ComposeText;
@@ -166,7 +165,6 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
   private static final int GROUP_EDIT = 6;
   private static final int TAKE_PHOTO = 7;
   private static final int RECORD_VIDEO = 8;
-  private static final int PICK_WEBXDC = 9;
 
   private static final Object searchLock = new Object();
 
@@ -493,10 +491,6 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
         }
         break;
 
-      case PICK_WEBXDC:
-        setMedia(data.getData(), MediaType.DOCUMENT);
-        break;
-
       case PICK_CONTACT:
         addAttachmentContactInfo(data.getIntExtra(AttachContactActivity.CONTACT_ID_EXTRA, 0));
         break;
@@ -575,18 +569,6 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
     } else if (dcChat.isMuted()) {
       menu.findItem(R.id.menu_mute_notifications).setTitle(R.string.menu_unmute);
     }
-
-    if (!Prefs.isLocationStreamingEnabled(this)) {
-      menu.findItem(R.id.menu_show_map).setVisible(false);
-    }
-
-    menu.findItem(R.id.menu_start_call)
-        .setVisible(
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && dcChat.canSend()
-                && dcChat.isEncrypted()
-                && !dcChat.isSelfTalk()
-                && !dcChat.isMultiUser());
 
     if (!dcChat.isEncrypted() || !dcChat.canSend() || dcChat.isMailingList()) {
       menu.findItem(R.id.menu_ephemeral_messages).setVisible(false);
@@ -672,19 +654,6 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
       return true;
     } else if (itemId == R.id.menu_mute_notifications) {
       handleMuteNotifications();
-      return true;
-    } else if (itemId == R.id.menu_show_map) {
-      WebxdcActivity.openMaps(this, chatId);
-      return true;
-    } else if (itemId == R.id.menu_start_audio_call) {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        CallUtil.startAudioCall(this, chatId);
-      }
-      return true;
-    } else if (itemId == R.id.menu_start_video_call) {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        CallUtil.startVideoCall(this, chatId);
-      }
       return true;
     } else if (itemId == R.id.menu_all_media) {
       handleAllMedia();
@@ -1214,17 +1183,11 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
       case AttachmentTypeSelector.ADD_CONTACT_INFO:
         startContactChooserActivity();
         break;
-      case AttachmentTypeSelector.ADD_LOCATION:
-        AttachmentManager.selectLocation(this, chatId);
-        break;
       case AttachmentTypeSelector.TAKE_PHOTO:
         attachmentManager.capturePhoto(this, TAKE_PHOTO);
         break;
       case AttachmentTypeSelector.RECORD_VIDEO:
         attachmentManager.captureVideo(this, RECORD_VIDEO);
-        break;
-      case AttachmentTypeSelector.ADD_WEBXDC:
-        AttachmentManager.selectWebxdc(this, PICK_WEBXDC);
         break;
     }
   }

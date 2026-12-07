@@ -23,11 +23,9 @@ import androidx.webkit.ProxyConfig;
 import androidx.webkit.ProxyController;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
-import chat.delta.rpc.types.SecurejoinSource;
 import java.net.IDN;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.thoughtcrime.securesms.qr.QrCodeHandler;
 import org.thoughtcrime.securesms.util.DynamicTheme;
 import org.thoughtcrime.securesms.util.IntentUtils;
 import org.thoughtcrime.securesms.util.Util;
@@ -337,11 +335,13 @@ public class WebViewActivity extends PassphraseRequiredActionBarActivity
   // the default behavior (close the activity) is just fine eg. for Webxdc, Connectivity, HTML-mails
 
   protected boolean openOnlineUrl(String url) {
-    // invite-links should be handled directly
     String schema = url.split(":")[0].toLowerCase();
-    if (schema.equals("openpgp4fpr") || url.startsWith("https://" + Util.INVITE_DOMAIN + "/")) {
-      new QrCodeHandler(this).handleOnlySecureJoinQr(url, SecurejoinSource.InternalLink, null);
-      return true; // abort internal loading
+    if (schema.equals("openpgp4fpr")
+        || schema.equals("dcaccount")
+        || schema.equals("dclogin")
+        || url.startsWith("https://" + Util.INVITE_DOMAIN + "/")
+        || url.startsWith("http://" + Util.INVITE_DOMAIN + "/")) {
+      return true;
     }
 
     if (shouldAskToOpenLink()) {

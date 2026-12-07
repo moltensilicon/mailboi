@@ -8,17 +8,12 @@ import android.view.MenuItem;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
-import chat.delta.rpc.types.SecurejoinSource;
-import chat.delta.rpc.types.SecurejoinUiPath;
 import com.b44t.messenger.DcContext;
 import com.google.android.material.textfield.TextInputEditText;
-import com.google.zxing.integration.android.IntentIntegrator;
-import com.google.zxing.integration.android.IntentResult;
 import org.thoughtcrime.securesms.ConversationActivity;
 import org.thoughtcrime.securesms.PassphraseRequiredActionBarActivity;
 import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.connect.DcHelper;
-import org.thoughtcrime.securesms.qr.QrCodeHandler;
 import org.thoughtcrime.securesms.util.ViewUtil;
 
 public class NewContactActivity extends PassphraseRequiredActionBarActivity {
@@ -96,16 +91,5 @@ public class NewContactActivity extends PassphraseRequiredActionBarActivity {
       return true;
     }
     return false;
-  }
-
-  @Override
-  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-    super.onActivityResult(requestCode, resultCode, data);
-    if (resultCode == RESULT_OK && requestCode == IntentIntegrator.REQUEST_CODE) {
-      IntentResult scanResult = IntentIntegrator.parseActivityResult(resultCode, data);
-      QrCodeHandler qrCodeHandler = new QrCodeHandler(this);
-      qrCodeHandler.handleOnlySecureJoinQr(
-          scanResult.getContents(), SecurejoinSource.Scan, SecurejoinUiPath.NewContact);
-    }
   }
 }

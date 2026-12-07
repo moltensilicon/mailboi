@@ -28,7 +28,6 @@ import com.b44t.messenger.DcEventEmitter;
 import com.b44t.messenger.FFITransport;
 import java.io.File;
 import java.util.concurrent.TimeUnit;
-import org.thoughtcrime.securesms.calls.CallCoordinator;
 import org.thoughtcrime.securesms.connect.AccountManager;
 import org.thoughtcrime.securesms.connect.DcEventCenter;
 import org.thoughtcrime.securesms.connect.DcHelper;
@@ -47,7 +46,6 @@ import org.thoughtcrime.securesms.util.DynamicTheme;
 import org.thoughtcrime.securesms.util.Prefs;
 import org.thoughtcrime.securesms.util.SignalProtocolLoggerProvider;
 import org.thoughtcrime.securesms.util.Util;
-import org.thoughtcrime.securesms.webxdc.WebxdcGarbageCollectionWorker;
 
 public class ApplicationContext extends Application {
   private static final String TAG = "ApplicationContext";
@@ -328,7 +326,6 @@ public class ApplicationContext extends Application {
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       EglUtils.getEglBase();
-      CallCoordinator.getInstance(this);
     }
 
     DynamicTheme.setDefaultDayNightMode(this);
@@ -375,20 +372,6 @@ public class ApplicationContext extends Application {
     WorkManager.getInstance(this)
         .enqueueUniquePeriodicWork(
             "FetchWorker", ExistingPeriodicWorkPolicy.KEEP, fetchWorkRequest);
-
-    PeriodicWorkRequest webxdcGarbageCollectionRequest =
-        new PeriodicWorkRequest.Builder(
-                WebxdcGarbageCollectionWorker.class,
-                PeriodicWorkRequest.MIN_PERIODIC_INTERVAL_MILLIS,
-                TimeUnit.MILLISECONDS,
-                PeriodicWorkRequest.MIN_PERIODIC_FLEX_MILLIS,
-                TimeUnit.MILLISECONDS)
-            .build();
-    WorkManager.getInstance(this)
-        .enqueueUniquePeriodicWork(
-            "WebxdcGarbageCollectionWorker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            webxdcGarbageCollectionRequest);
 
     Log.i("DeltaChat", "+++++++++++ ApplicationContext.onCreate() finished ++++++++++");
   }

@@ -34,7 +34,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import chat.delta.rpc.Rpc;
 import chat.delta.rpc.RpcException;
 import chat.delta.util.ListenableFuture;
 import chat.delta.util.SettableFuture;
@@ -48,21 +47,16 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import org.thoughtcrime.securesms.MediaPreviewActivity;
 import org.thoughtcrime.securesms.R;
-import org.thoughtcrime.securesms.ShareLocationDialog;
-import org.thoughtcrime.securesms.WebxdcActivity;
-import org.thoughtcrime.securesms.WebxdcStoreActivity;
 import org.thoughtcrime.securesms.attachments.Attachment;
 import org.thoughtcrime.securesms.attachments.UriAttachment;
 import org.thoughtcrime.securesms.components.DocumentView;
 import org.thoughtcrime.securesms.components.RemovableEditableMediaView;
 import org.thoughtcrime.securesms.components.ThumbnailView;
 import org.thoughtcrime.securesms.components.VcardView;
-import org.thoughtcrime.securesms.components.WebxdcView;
 import org.thoughtcrime.securesms.components.audioplay.AudioPlaybackViewModel;
 import org.thoughtcrime.securesms.components.audioplay.AudioView;
 import org.thoughtcrime.securesms.connect.DcHelper;
 import org.thoughtcrime.securesms.database.AttachmentDatabase;
-import org.thoughtcrime.securesms.geolocation.LocationStreamingService;
 import org.thoughtcrime.securesms.permissions.Permissions;
 import org.thoughtcrime.securesms.providers.PersistentBlobProvider;
 import org.thoughtcrime.securesms.scribbles.ScribbleActivity;
@@ -84,7 +78,6 @@ public class AttachmentManager {
   private ThumbnailView thumbnail;
   private AudioView audioView;
   private DocumentView documentView;
-  private WebxdcView webxdcView;
   private VcardView vcardView;
   // private SignalMapView              mapView;
 
@@ -108,7 +101,6 @@ public class AttachmentManager {
       this.thumbnail = ViewUtil.findById(root, R.id.attachment_thumbnail);
       this.audioView = ViewUtil.findById(root, R.id.attachment_audio);
       this.documentView = ViewUtil.findById(root, R.id.attachment_document);
-      this.webxdcView = ViewUtil.findById(root, R.id.attachment_webxdc);
       this.vcardView = ViewUtil.findById(root, R.id.attachment_vcard);
       // this.mapView            = ViewUtil.findById(root, R.id.attachment_location);
       this.removableMediaView = ViewUtil.findById(root, R.id.removable_media_view);
@@ -295,19 +287,8 @@ public class AttachmentManager {
                         glideRequests, (VcardSlide) finalSlide, DcHelper.getRpc(context));
                     removableMediaView.display(vcardView, false);
                   } else if (finalSlide.hasDocument()) {
-                    if (finalSlide.isWebxdcDocument()) {
-                      DcMsg instance =
-                          msg != null
-                              ? msg
-                              : DcHelper.getContext(context).getMsg(finalSlide.dcMsgId);
-                      webxdcView.setWebxdc(instance, context.getString(R.string.webxdc_draft_hint));
-                      webxdcView.setWebxdcClickListener(
-                          (v, s) -> WebxdcActivity.openWebxdcActivity(context, instance));
-                      removableMediaView.display(webxdcView, false);
-                    } else {
-                      documentView.setDocument((DocumentSlide) finalSlide);
-                      removableMediaView.display(documentView, false);
-                    }
+                    documentView.setDocument((DocumentSlide) finalSlide);
+                    removableMediaView.display(documentView, false);
                     result.set(true);
                   } else {
                     Attachment attachment = finalSlide.asAttachment();
@@ -411,19 +392,7 @@ public class AttachmentManager {
         context, uri, fileName, mimeType, mediaSize, width, height, chatId);
   }
 
-  // should be called when the attachment manager comes into view again.
-  // if the attachment manager contains a webxdc, its summary is updated.
-  public void onResume() {
-    if (slide.isPresent()) {
-      if (slide.get().isWebxdcDocument()) {
-        if (webxdcView != null) {
-          webxdcView.setWebxdc(
-              DcHelper.getContext(context).getMsg(slide.get().dcMsgId),
-              context.getString(R.string.webxdc_draft_hint));
-        }
-      }
-    }
-  }
+  public void onResume() {}
 
   public boolean isAttachmentPresent() {
     return attachmentPresent;
@@ -457,11 +426,6 @@ public class AttachmentManager {
     selectMediaType(activity, "*/*", null, requestCode, null, true);
   }
 
-  public static void selectWebxdc(Activity activity, int requestCode) {
-    Intent intent = new Intent(activity, WebxdcStoreActivity.class);
-    activity.startActivityForResult(intent, requestCode);
-  }
-
   public static void selectGallery(Activity activity, int requestCode) {
     // to enable camera roll, we're asking for "gallery permissions".
     // Regardless of permissions granted or not,
@@ -491,53 +455,6 @@ public class AttachmentManager {
         .request(Permissions.galleryPermissions())
         .ifNecessary()
         .onAnyResult(() -> selectMediaType(activity, "image/*", null, requestCode, null, false))
-        .execute();
-  }
-
-  public static void selectLocation(Activity activity, int chatId) {
-    Context appContext = activity.getApplicationContext();
-    Rpc rpc = DcHelper.getRpc(appContext);
-    int accountId = DcHelper.getContext(appContext).getAccountId();
-
-    boolean currentlySharing;
-    try {
-      currentlySharing = rpc.isSendingLocationsToChat(accountId, chatId);
-    } catch (RpcException e) {
-      Log.e(TAG, "Failed to check location streaming state", e);
-      return;
-    }
-
-    if (currentlySharing) {
-      if (LocationStreamingService.isRunning()) {
-        LocationStreamingService.stopSharing(appContext, accountId, chatId);
-        return;
-      }
-      // Stale — service is dead but chat layer still thinks it's sharing.
-      // Clean up and fall through to the fresh start flow.
-      try {
-        rpc.sendLocationsToChat(accountId, chatId, 0);
-      } catch (RpcException e) {
-        Log.e(TAG, "Failed to stop stale location streaming", e);
-      }
-    }
-
-    Permissions.with(activity)
-        .ifNecessary()
-        .withRationaleDialog(
-            activity.getString(R.string.location_rationale), R.drawable.ic_location_on_white_24dp)
-        .withPermanentDenialDialog(
-            activity.getString(R.string.perm_explain_access_to_location_denied))
-        .onAllGranted(
-            () -> {
-              ShareLocationDialog.show(
-                  activity,
-                  durationInSeconds ->
-                      LocationStreamingService.startSharing(
-                          appContext, accountId, chatId, durationInSeconds));
-            })
-        .request(
-            android.Manifest.permission.ACCESS_FINE_LOCATION,
-            android.Manifest.permission.ACCESS_COARSE_LOCATION)
         .execute();
   }
 
@@ -746,29 +663,6 @@ public class AttachmentManager {
         case VIDEO:
           return new VideoSlide(context, uri, fileName, dataSize);
         case DOCUMENT:
-          // We have to special-case Webxdc slides: The user can interact with them as soon as a
-          // draft
-          // is set. Therefore we need to create a DcMsg already now.
-          if (fileName != null && fileName.endsWith(".xdc")) {
-            DcMsg msg = new DcMsg(dcContext, DcMsg.DC_MSG_WEBXDC);
-            Attachment attachment =
-                new UriAttachment(
-                    uri,
-                    null,
-                    MediaUtil.WEBXDC,
-                    AttachmentDatabase.TRANSFER_PROGRESS_STARTED,
-                    0,
-                    0,
-                    0,
-                    fileName,
-                    null,
-                    false);
-            String path = attachment.getRealPath(context);
-            msg.setFileAndDeduplicate(path, fileName, MediaUtil.WEBXDC);
-            dcContext.setDraft(chatId, msg);
-            return new DocumentSlide(context, msg);
-          }
-
           if (mimeType.equals(MediaUtil.VCARD)
               || (fileName != null && (fileName.endsWith(".vcf") || fileName.endsWith(".vcard")))) {
             VcardSlide slide = new VcardSlide(context, uri, dataSize, fileName);

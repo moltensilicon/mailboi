@@ -10,7 +10,6 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import com.b44t.messenger.DcChatlist;
 import com.b44t.messenger.DcContext;
-import com.b44t.messenger.DcLot;
 import org.thoughtcrime.securesms.connect.DcHelper;
 import org.thoughtcrime.securesms.search.model.SearchResult;
 import org.thoughtcrime.securesms.util.Util;
@@ -79,12 +78,6 @@ class SearchViewModel extends ViewModel {
       return;
     }
 
-    QrInviteData qrInviteData = null;
-    if (!forwarding && query.contains(":")) {
-      DcLot qrParsed = dcContext.checkQr(query);
-      qrInviteData = QrInviteData.from(appContext, dcContext, qrParsed, query);
-    }
-
     // #1 search for chats
     long startMs = System.currentTimeMillis();
     DcChatlist conversations =
@@ -96,7 +89,7 @@ class SearchViewModel extends ViewModel {
     if (!query.equals(lastQuery) && overallCnt > 0) {
       Log.i(TAG, "... skipping getContacts() and searchMsgs(), more recent search pending");
       callback.onResult(
-          new SearchResult(query, new int[0], conversations, new int[0], qrInviteData));
+          new SearchResult(query, new int[0], conversations, new int[0]));
       return;
     }
 
@@ -108,19 +101,19 @@ class SearchViewModel extends ViewModel {
     // #3 search for messages
     if (forwarding) {
       Log.i(TAG, "... searchMsgs() disabled by caller");
-      callback.onResult(new SearchResult(query, contacts, conversations, new int[0], qrInviteData));
+      callback.onResult(new SearchResult(query, contacts, conversations, new int[0]));
       return;
     }
 
     if (query.length() <= 1) {
       Log.i(TAG, "... skipping searchMsgs(), string too short");
-      callback.onResult(new SearchResult(query, contacts, conversations, new int[0], qrInviteData));
+      callback.onResult(new SearchResult(query, contacts, conversations, new int[0]));
       return;
     }
 
     if (!query.equals(lastQuery) && overallCnt > 0) {
       Log.i(TAG, "... skipping searchMsgs(), more recent search pending");
-      callback.onResult(new SearchResult(query, contacts, conversations, new int[0], qrInviteData));
+      callback.onResult(new SearchResult(query, contacts, conversations, new int[0]));
       return;
     }
 
@@ -128,7 +121,7 @@ class SearchViewModel extends ViewModel {
     int[] messages = dcContext.searchMsgs(0, query);
     Log.i(TAG, "⏰ searchMsgs(" + query + "): " + (System.currentTimeMillis() - startMs) + "ms");
 
-    callback.onResult(new SearchResult(query, contacts, conversations, messages, qrInviteData));
+    callback.onResult(new SearchResult(query, contacts, conversations, messages));
   }
 
   @NonNull

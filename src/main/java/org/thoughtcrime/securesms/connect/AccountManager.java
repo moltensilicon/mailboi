@@ -143,17 +143,4 @@ public class AccountManager {
     AccountSelectionListFragment dialog = AccountSelectionListFragment.newInstance(selectOnly);
     dialog.show(((FragmentActivity) activity).getSupportFragmentManager(), null);
   }
-
-  public void addAccountFromSecondDevice(Activity activity, String backupQr) {
-    DcAccounts accounts = DcHelper.getAccounts(activity);
-    if (accounts.getSelectedAccount().isConfigured() == 1) {
-      // the selected account is already configured, create a new one
-      beginAccountCreation(activity);
-    }
-
-    activity.finishAffinity();
-    Intent intent = new Intent(activity, WelcomeActivity.class);
-    intent.putExtra(WelcomeActivity.BACKUP_QR_EXTRA, backupQr);
-    activity.startActivity(intent);
-  }
 }

@@ -18,7 +18,6 @@ import org.thoughtcrime.securesms.contacts.avatars.ResourceContactPhoto;
 import org.thoughtcrime.securesms.mms.GlideRequests;
 import org.thoughtcrime.securesms.recipients.Recipient;
 import org.thoughtcrime.securesms.recipients.RecipientModifiedListener;
-import org.thoughtcrime.securesms.search.QrInviteData;
 import org.thoughtcrime.securesms.util.DateUtils;
 import org.thoughtcrime.securesms.util.ThemeUtil;
 import org.thoughtcrime.securesms.util.Util;
@@ -96,38 +95,12 @@ public class ContactSelectionListItem extends LinearLayout {
     this.recipientListener = null;
     this.recipient = null;
 
-    if (specialId == DcContact.DC_CONTACT_ID_QR_INVITE) {
-      this.avatar.setImageDrawable(
-          new ResourceContactPhoto(R.drawable.ic_qr_code_24)
-              .asDrawable(getContext(), ThemeUtil.getDummyContactColor(getContext())));
-    } else {
-      this.avatar.setAvatar(glideRequests, null, false);
-    }
+    this.avatar.setAvatar(glideRequests, null, false);
     this.avatar.setSeenRecently(false);
 
     this.nameView.setTypeface(null, Typeface.BOLD);
     setText(title, null);
 
-    this.checkBox.setVisibility(View.GONE);
-  }
-
-  public void setQrInviteData(
-      @NonNull QrInviteData inviteData, int specialId, @NonNull GlideRequests glideRequests) {
-    this.specialId = specialId;
-
-    if (inviteData.getContactId() > 0) {
-      DcContext dcContext = DcHelper.getContext(getContext());
-      DcContact dcContact = dcContext.getContact(inviteData.getContactId());
-      this.recipient = new Recipient(getContext(), dcContact);
-    } else {
-      this.recipient = null;
-    }
-    this.recipientListener = null;
-    this.avatar.setAvatar(glideRequests, recipient, false);
-    this.avatar.setSeenRecently(false);
-
-    this.nameView.setTypeface(null, Typeface.NORMAL);
-    setText(inviteData.getDisplayTitle(), inviteData.getDisplaySubtitle());
     this.checkBox.setVisibility(View.GONE);
   }
 
